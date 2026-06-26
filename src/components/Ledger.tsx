@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { Movimiento } from '@/services/db';
+import ProductLogo from './ProductLogo';
 import { Search, Calendar, Layers, RefreshCw } from 'lucide-react';
 
 interface LedgerProps {
@@ -131,12 +132,15 @@ export default function Ledger({ movements, refreshData }: LedgerProps) {
                         </span>
                       </td>
 
-                      {/* Producto */}
+                      {/* Producto con Logo */}
                       <td className="p-4">
                         {m.producto ? (
-                          <div>
-                            <p className="font-bold text-white leading-normal">{m.producto.nombre}</p>
-                            <p className="text-[10px] text-[hsl(var(--text-muted))] font-mono">{m.producto.sku}</p>
+                          <div className="flex items-center gap-2.5">
+                            <ProductLogo logoUrl={m.producto.logo_url} size={16} />
+                            <div>
+                              <p className="font-bold text-white leading-normal">{m.producto.nombre}</p>
+                              <p className="text-[10px] text-[hsl(var(--text-muted))] font-mono">{m.producto.sku}</p>
+                            </div>
                           </div>
                         ) : (
                           <span className="text-[hsl(var(--text-muted))] italic">Producto eliminado</span>

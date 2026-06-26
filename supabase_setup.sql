@@ -23,6 +23,7 @@ CREATE TABLE productos (
     stock_total INT DEFAULT 0,
     costo_promedio DECIMAL(12, 2) DEFAULT 0.00,
     margen_deseado DECIMAL(5, 2) DEFAULT 30.00,
+    logo_url TEXT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL
 );
 

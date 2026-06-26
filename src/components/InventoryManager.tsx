@@ -2,7 +2,8 @@
 
 import React, { useState } from 'react';
 import { IInventoryService, Producto } from '@/services/db';
-import { Plus, Minus, Package, AlertTriangle, CheckCircle, RefreshCw } from 'lucide-react';
+import ProductLogo from './ProductLogo';
+import { Plus, Minus, Package, AlertTriangle, CheckCircle, RefreshCw, Link } from 'lucide-react';
 
 interface InventoryManagerProps {
   service: IInventoryService;
@@ -18,6 +19,12 @@ export default function InventoryManager({ service, productos, refreshData }: In
   const [descripcion, setDescripcion] = useState('');
   const [metodoCosteo, setMetodoCosteo] = useState<'CPP' | 'PEPS'>('PEPS');
   const [margenDeseado, setMargenDeseado] = useState('30');
+  
+  // Logos / Presets
+  const [logoType, setLogoType] = useState<'preset' | 'custom'>('preset');
+  const [logoPreset, setLogoPreset] = useState('general');
+  const [logoCustomUrl, setLogoCustomUrl] = useState('');
+  
   const [errorMsg, setErrorMsg] = useState('');
 
   // Modales de Entrada/Salida
@@ -33,6 +40,12 @@ export default function InventoryManager({ service, productos, refreshData }: In
   const handleCreateProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
+
+    // Determinar la url final del logo
+    const finalLogoUrl = logoType === 'preset' 
+      ? `preset:${logoPreset}` 
+      : logoCustomUrl || 'preset:general';
+
     try {
       await service.crearProducto({
         nombre,
@@ -40,13 +53,18 @@ export default function InventoryManager({ service, productos, refreshData }: In
         descripcion,
         metodo_costeo: metodoCosteo,
         margen_deseado: parseFloat(margenDeseado) || 30,
+        logo_url: finalLogoUrl,
       });
+      
       // Reset
       setNombre('');
       setSku('');
       setDescripcion('');
       setMetodoCosteo('PEPS');
       setMargenDeseado('30');
+      setLogoType('preset');
+      setLogoPreset('general');
+      setLogoCustomUrl('');
       setShowAddModal(false);
       refreshData();
     } catch (err) {
@@ -169,8 +187,8 @@ export default function InventoryManager({ service, productos, refreshData }: In
 
       {/* Modal Agregar Producto */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-65 backdrop-blur-sm p-4">
-          <div className="glass-card w-full max-w-md animate-fade-in space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-65 backdrop-blur-sm p-4 overflow-y-auto">
+          <div className="glass-card w-full max-w-md animate-fade-in space-y-4 my-8">
             <h3 className="text-xl font-bold">Registrar Nuevo Producto</h3>
             
             {errorMsg && (
@@ -179,29 +197,30 @@ export default function InventoryManager({ service, productos, refreshData }: In
               </div>
             )}
 
-            <form onSubmit={handleCreateProduct} className="space-y-4">
-              <div>
-                <label className="text-xs text-[hsl(var(--text-secondary))] font-bold block mb-1">SKU / Identificador Único</label>
-                <input 
-                  type="text" 
-                  placeholder="Ej. PROD-001" 
-                  value={sku}
-                  onChange={(e) => setSku(e.target.value)}
-                  className="glass-input text-sm"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="text-xs text-[hsl(var(--text-secondary))] font-bold block mb-1">Nombre del Producto</label>
-                <input 
-                  type="text" 
-                  placeholder="Ej. Camiseta Deportiva Algodón" 
-                  value={nombre}
-                  onChange={(e) => setNombre(e.target.value)}
-                  className="glass-input text-sm"
-                  required
-                />
+            <form onSubmit={handleCreateProduct} className="space-y-4 text-xs sm:text-sm">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="text-xs text-[hsl(var(--text-secondary))] font-bold block mb-1">SKU / Identificador Único</label>
+                  <input 
+                    type="text" 
+                    placeholder="Ej. PROD-001" 
+                    value={sku}
+                    onChange={(e) => setSku(e.target.value)}
+                    className="glass-input text-sm"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="text-xs text-[hsl(var(--text-secondary))] font-bold block mb-1">Nombre del Producto</label>
+                  <input 
+                    type="text" 
+                    placeholder="Ej. Camiseta Algodón" 
+                    value={nombre}
+                    onChange={(e) => setNombre(e.target.value)}
+                    className="glass-input text-sm"
+                    required
+                  />
+                </div>
               </div>
 
               <div>
@@ -210,8 +229,62 @@ export default function InventoryManager({ service, productos, refreshData }: In
                   placeholder="Ej. Talla M, color azul marino..." 
                   value={descripcion}
                   onChange={(e) => setDescripcion(e.target.value)}
-                  className="glass-input text-sm h-16 resize-none"
+                  className="glass-input text-sm h-12 resize-none"
                 />
+              </div>
+
+              {/* Selector de Logotipo / Preset */}
+              <div className="bg-slate-900 bg-opacity-40 p-3 rounded-xl border border-slate-800 space-y-3">
+                <div className="flex justify-between items-center">
+                  <label className="text-xs text-[hsl(var(--text-secondary))] font-bold">Logotipo del Producto</label>
+                  <div className="flex gap-2 bg-slate-950 p-0.5 rounded-lg border border-slate-800">
+                    <button
+                      type="button"
+                      onClick={() => setLogoType('preset')}
+                      className={`px-2 py-1 rounded-md text-[10px] font-bold transition-all ${
+                        logoType === 'preset' ? 'bg-indigo-950 text-indigo-300' : 'text-slate-500'
+                      }`}
+                    >
+                      Presets
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setLogoType('custom')}
+                      className={`px-2 py-1 rounded-md text-[10px] font-bold transition-all ${
+                        logoType === 'custom' ? 'bg-indigo-950 text-indigo-300' : 'text-slate-500'
+                      }`}
+                    >
+                      URL Web
+                    </button>
+                  </div>
+                </div>
+
+                {logoType === 'preset' ? (
+                  <div>
+                    <select
+                      value={logoPreset}
+                      onChange={(e) => setLogoPreset(e.target.value)}
+                      className="glass-input glass-select text-xs"
+                    >
+                      <option value="general" className="bg-[rgba(9,13,22,0.95)]">Icono General (Caja)</option>
+                      <option value="tech" className="bg-[rgba(9,13,22,0.95)]">Tecnología / Hardware</option>
+                      <option value="clothing" className="bg-[rgba(9,13,22,0.95)]">Ropa / Moda</option>
+                      <option value="food" className="bg-[rgba(9,13,22,0.95)]">Alimentos / Restaurante</option>
+                      <option value="home" className="bg-[rgba(9,13,22,0.95)]">Hogar / Decoración</option>
+                    </select>
+                  </div>
+                ) : (
+                  <div className="relative">
+                    <Link className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={12} />
+                    <input 
+                      type="url" 
+                      placeholder="https://ejemplo.com/imagen.jpg" 
+                      value={logoCustomUrl}
+                      onChange={(e) => setLogoCustomUrl(e.target.value)}
+                      className="glass-input text-xs pl-8"
+                    />
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-4">
@@ -270,13 +343,16 @@ export default function InventoryManager({ service, productos, refreshData }: In
               ) : (
                 <span className="badge badge-salida">SALIDA</span>
               )}
-              <h3 className="text-lg font-bold">Registrar Movimiento de Inventario</h3>
+              <h3 className="text-lg font-bold">Registrar Movimiento</h3>
             </div>
             
-            <p className="text-xs text-[hsl(var(--text-secondary))]">
-              Producto: <strong className="text-white">{activeProduct.nombre} ({activeProduct.sku})</strong><br />
-              Método de costeo: <span className="underline">{activeProduct.metodo_costeo}</span> | Stock actual: <strong>{activeProduct.stock_total} uds</strong>
-            </p>
+            <div className="flex items-center gap-3 bg-slate-900 bg-opacity-40 p-2.5 rounded-lg border border-slate-800">
+              <ProductLogo logoUrl={activeProduct.logo_url} size={18} />
+              <div className="text-left">
+                <p className="text-xs font-bold text-white">{activeProduct.nombre} ({activeProduct.sku})</p>
+                <p className="text-[10px] text-[hsl(var(--text-muted))]">Método: {activeProduct.metodo_costeo} | Stock: {activeProduct.stock_total} uds</p>
+              </div>
+            </div>
 
             {actionError && (
               <div className="bg-red-950 bg-opacity-50 border border-red-500 p-2.5 rounded-lg text-xs text-red-300">
@@ -285,7 +361,7 @@ export default function InventoryManager({ service, productos, refreshData }: In
             )}
 
             {successMsg && (
-              <div className="bg-emerald-950 bg-opacity-50 border border-emerald-500 p-2.5 rounded-lg text-xs text-emerald-300 flex items-center gap-1.5">
+              <div className="bg-emerald-950 bg-opacity-50 border border-emerald-500 p-2.5 rounded-lg text-xs text-emerald-300 flex items-center gap-1.5 animate-pulse">
                 <CheckCircle size={14} />
                 {successMsg}
               </div>
@@ -392,13 +468,16 @@ export default function InventoryManager({ service, productos, refreshData }: In
               }`}
             >
               <div>
-                {/* Cabecera Tarjeta */}
-                <div className="flex justify-between items-start gap-2">
-                  <div>
-                    <span className="text-[10px] tracking-wider uppercase bg-slate-900 border border-slate-800 text-slate-400 px-2 py-0.5 rounded font-mono">
-                      {p.sku}
-                    </span>
-                    <h3 className="text-md font-bold text-white mt-1.5 leading-snug">{p.nombre}</h3>
+                {/* Cabecera Tarjeta con Logo de Producto */}
+                <div className="flex justify-between items-start gap-3">
+                  <div className="flex gap-3 items-center">
+                    <ProductLogo logoUrl={p.logo_url} size={22} />
+                    <div>
+                      <span className="text-[9px] tracking-wider uppercase bg-slate-900 border border-slate-800 text-slate-400 px-1.5 py-0.5 rounded font-mono">
+                        {p.sku}
+                      </span>
+                      <h3 className="text-sm font-bold text-white mt-1 leading-snug">{p.nombre}</h3>
+                    </div>
                   </div>
 
                   {p.metodo_costeo === 'CPP' ? (
@@ -408,15 +487,15 @@ export default function InventoryManager({ service, productos, refreshData }: In
                   )}
                 </div>
 
-                <p className="text-xxs text-[hsl(var(--text-muted))] mt-1.5 h-8 overflow-hidden text-ellipsis line-clamp-2">
-                  {p.descripcion || 'Sin descripción.'}
+                <p className="text-xxs text-[hsl(var(--text-muted))] mt-3 h-8 overflow-hidden text-ellipsis line-clamp-2">
+                  {p.descripcion || 'Sin descripción adicional en la ficha.'}
                 </p>
 
                 {/* Métricas de Stock e Inventario */}
                 <div className="grid grid-cols-2 gap-2 my-4 bg-slate-950 bg-opacity-30 p-2.5 rounded-lg border border-slate-900">
                   <div>
                     <span className="text-[10px] text-[hsl(var(--text-muted))] font-semibold block uppercase">Stock Disponible</span>
-                    <span className={`text-lg font-black ${p.stock_total <= 5 ? 'text-amber-400' : 'text-white'}`}>
+                    <span className={`text-base font-black ${p.stock_total <= 5 ? 'text-amber-400' : 'text-white'}`}>
                       {p.stock_total} <span className="text-[10px] font-normal text-[hsl(var(--text-secondary))]">uds</span>
                     </span>
                   </div>
@@ -424,7 +503,7 @@ export default function InventoryManager({ service, productos, refreshData }: In
                     <span className="text-[10px] text-[hsl(var(--text-muted))] font-semibold block uppercase">
                       {p.metodo_costeo === 'CPP' ? 'Costo Promedio' : 'Costo Referencial'}
                     </span>
-                    <span className="text-lg font-black text-[hsl(var(--color-primary))]">
+                    <span className="text-base font-black text-[hsl(var(--color-primary))]">
                       ${p.costo_promedio.toFixed(2)}
                     </span>
                   </div>

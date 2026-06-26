@@ -13,6 +13,7 @@ export interface Producto {
   stock_total: number;
   costo_promedio: number;
   margen_deseado: number;
+  logo_url?: string;
   created_at: string;
 }
 
@@ -24,7 +25,7 @@ export interface Movimiento {
   costo_unitario: number;
   cantidad_disponible: number; // Solo relevante para PEPS (unidades restantes en este lote)
   fecha_transaccion: string;
-  producto?: { nombre: string; sku: string }; // Carga opcional
+  producto?: { nombre: string; sku: string; logo_url?: string }; // Carga opcional
 }
 
 export interface CostoFijo {
@@ -182,7 +183,11 @@ export class LocalStorageService implements IInventoryService {
     const mapped = movimientos.map(m => ({
       ...m,
       producto: prodMap.has(m.producto_id)
-        ? { nombre: prodMap.get(m.producto_id)!.nombre, sku: prodMap.get(m.producto_id)!.sku }
+        ? { 
+            nombre: prodMap.get(m.producto_id)!.nombre, 
+            sku: prodMap.get(m.producto_id)!.sku,
+            logo_url: prodMap.get(m.producto_id)!.logo_url 
+          }
         : undefined,
     }));
 
@@ -437,6 +442,7 @@ interface SupabaseMovimientoRow {
   productos: {
     nombre: string;
     sku: string;
+    logo_url: string | null;
   } | null;
 }
 
@@ -505,7 +511,7 @@ export class SupabaseService implements IInventoryService {
   async obtenerMovimientos(productoId?: string): Promise<Movimiento[]> {
     let query = this.client
       .from('movimientos')
-      .select('*, productos(nombre, sku)')
+      .select('*, productos(nombre, sku, logo_url)')
       .order('fecha_transaccion', { ascending: false });
     
     if (productoId) {
@@ -525,7 +531,7 @@ export class SupabaseService implements IInventoryService {
       costo_unitario: Number(m.costo_unitario),
       cantidad_disponible: m.cantidad_disponible,
       fecha_transaccion: m.fecha_transaccion,
-      producto: m.productos ? { nombre: m.productos.nombre, sku: m.productos.sku } : undefined,
+      producto: m.productos ? { nombre: m.productos.nombre, sku: m.productos.sku, logo_url: m.productos.logo_url || undefined } : undefined,
     }));
   }
 

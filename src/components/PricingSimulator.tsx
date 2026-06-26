@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { IInventoryService, Producto, CostoFijo, CostoVariable } from '@/services/db';
+import ProductLogo from './ProductLogo';
 import { Plus, Trash2, DollarSign, Percent, TrendingUp, Info, HelpCircle, Package } from 'lucide-react';
 
 interface PricingSimulatorProps {
@@ -345,20 +346,25 @@ export default function PricingSimulator({ service, productos, refreshData }: Pr
             ) : (
               <div className="space-y-4">
                 
-                {/* Selector de Producto */}
+                {/* Selector de Producto con Logo */}
                 <div>
                   <label className="text-xs text-[hsl(var(--text-secondary))] font-semibold block mb-1.5">Seleccionar Producto</label>
-                  <select 
-                    value={selectedProductId}
-                    onChange={(e) => setSelectedProductId(e.target.value)}
-                    className="glass-input glass-select text-sm font-medium"
-                  >
-                    {productos.map(p => (
-                      <option key={p.id} value={p.id} className="bg-[rgba(9,13,22,0.95)]">
-                        {p.nombre} ({p.sku}) - {p.metodo_costeo}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="flex items-center gap-3">
+                    <ProductLogo logoUrl={activeProduct?.logo_url} size={20} />
+                    <div className="flex-1">
+                      <select 
+                        value={selectedProductId}
+                        onChange={(e) => setSelectedProductId(e.target.value)}
+                        className="glass-input glass-select text-sm font-medium"
+                      >
+                        {productos.map(p => (
+                          <option key={p.id} value={p.id} className="bg-[rgba(9,13,22,0.95)]">
+                            {p.nombre} ({p.sku}) - {p.metodo_costeo}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
                 </div>
 
                 {/* Formulario Agregar Costo Variable */}
